@@ -15,6 +15,7 @@ type cliArgs struct {
 	all     bool
 	proj    bool
 	wh      bool
+	user    string
 }
 
 const commandName = "lsg"
@@ -30,6 +31,7 @@ func parseArgs(argv []string) (cliArgs, error) {
 	all := fs.Bool("all", false, "")
 	proj := fs.Bool("proj", false, "")
 	wh := fs.Bool("wh", false, "")
+	user := fs.String("user", "", "")
 
 	if err := fs.Parse(argv); err != nil {
 		return cliArgs{}, fmt.Errorf("不明な引数があります")
@@ -45,6 +47,7 @@ func parseArgs(argv []string) (cliArgs, error) {
 		all:     *all,
 		proj:    *proj,
 		wh:      *wh,
+		user:    strings.TrimSpace(*user),
 	}
 	if out.help {
 		out.version = false
@@ -70,6 +73,8 @@ func printUsage(w io.Writer, cmd string) {
 	fmt.Fprintln(w, "    名前が proj- で始まるディレクトリだけ表示する")
 	fmt.Fprintf(w, "  %s --wh\n", cmd)
 	fmt.Fprintln(w, "    名前が wh または windhole- で始まるディレクトリだけ表示する")
+	fmt.Fprintf(w, "  %s --user NAME\n", cmd)
+	fmt.Fprintln(w, "    GitHub のオーナーが NAME のリポジトリだけ表示する")
 	fmt.Fprintf(w, "  %s --version\n", cmd)
 	fmt.Fprintln(w, "    バージョンを表示する")
 	fmt.Fprintln(w)
@@ -78,6 +83,8 @@ func printUsage(w io.Writer, cmd string) {
 	fmt.Fprintln(w, "  ・gh は対象ホストにログイン済み")
 	fmt.Fprintln(w, "  ・各リポジトリで git fetch する（git / GitHub 連携があるもの）")
 	fmt.Fprintln(w, "  ・--proj と --wh を両方付けると、どちらかに合うものを出す")
+	fmt.Fprintln(w, "  ・--user は大文字小文字を区別しない。--proj / --wh と一緒に付けると、名前の条件に加えてオーナーで絞る")
+	fmt.Fprintln(w, "  ・--user を付けると、git 未初期化と GitHub 未連携は出さない")
 }
 
 func resolveScanDir(h *host, specified string) (string, error) {
@@ -136,7 +143,7 @@ func run(h *host) int {
 	}
 	dirs = filterDirs(dirs, args.proj, args.wh)
 
-	rows := inspectAll(h, root, dirs, inspectOpts{showArchived: args.all})
+	rows := inspectAll(h, root, dirs, inspectOpts{showArchived: args.all, user: args.user})
 	writeTable(h.stdout, rows)
 	writeLegend(h.stdout)
 	return 0

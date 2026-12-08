@@ -9,8 +9,8 @@ func TestParseGhMeta(t *testing.T) {
 	if !ok || !priv.IsPrivate || priv.IsArchived {
 		t.Fatalf("private: %+v %v", priv, ok)
 	}
-	pub, ok := parseGhMeta(`{"isPrivate":false,"isArchived":true}`)
-	if !ok || pub.IsPrivate || !pub.IsArchived {
+	pub, ok := parseGhMeta(`{"isPrivate":false,"isArchived":true,"owner":{"login":"Windhole"}}`)
+	if !ok || pub.IsPrivate || !pub.IsArchived || pub.Owner.Login != "Windhole" {
 		t.Fatalf("archived public: %+v %v", pub, ok)
 	}
 	if _, ok := parseGhMeta(""); ok {
@@ -88,6 +88,23 @@ func TestVisibilityCleanDevLabels(t *testing.T) {
 	}
 	if devLabel(false) != "-" {
 		t.Fatal(devLabel(false))
+	}
+}
+
+func TestOwnerMatches(t *testing.T) {
+	t.Parallel()
+
+	if !ownerMatches("other", "") {
+		t.Fatal("empty user matches any owner")
+	}
+	if !ownerMatches("Windhole", "windhole") {
+		t.Fatal("login comparison ignores case")
+	}
+	if !ownerMatches("  windhole  ", "windhole") {
+		t.Fatal("login is trimmed")
+	}
+	if ownerMatches("other", "windhole") || ownerMatches("", "windhole") {
+		t.Fatal("different or missing login should not match")
 	}
 }
 

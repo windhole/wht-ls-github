@@ -17,6 +17,7 @@ type dirInfo struct {
 
 type inspectOpts struct {
 	showArchived bool
+	user         string
 }
 
 func defaultScanDir(home string) string {
@@ -91,6 +92,9 @@ func inspectRepo(h *host, fullPath, dirName string, opts inspectOpts) *repoRow {
 	}
 
 	if !isGitWorkTreeOutput(revOut, revErr) {
+		if opts.user != "" {
+			return nil
+		}
 		return &repoRow{
 			Repo:       dirName,
 			Visibility: labelNA,
@@ -113,7 +117,7 @@ func inspectRepo(h *host, fullPath, dirName string, opts inspectOpts) *repoRow {
 
 	go func() {
 		defer wg.Done()
-		ghRaw, ghErr = h.capture(fullPath, "gh", "repo", "view", "--json", "isPrivate,isArchived")
+		ghRaw, ghErr = h.capture(fullPath, "gh", "repo", "view", "--json", "isPrivate,isArchived,owner")
 	}()
 	go func() {
 		defer wg.Done()
@@ -129,6 +133,9 @@ func inspectRepo(h *host, fullPath, dirName string, opts inspectOpts) *repoRow {
 	wg.Wait()
 
 	if ghErr != nil || ghRaw == "" {
+		if opts.user != "" {
+			return nil
+		}
 		clean := labelNA
 		if statusErr == nil {
 			clean = cleanLabel(statusText)
@@ -143,6 +150,9 @@ func inspectRepo(h *host, fullPath, dirName string, opts inspectOpts) *repoRow {
 	}
 	meta, ok := parseGhMeta(ghRaw)
 	if !ok {
+		if opts.user != "" {
+			return nil
+		}
 		return &repoRow{
 			Repo:       dirName,
 			Visibility: labelNA,
@@ -150,6 +160,9 @@ func inspectRepo(h *host, fullPath, dirName string, opts inspectOpts) *repoRow {
 			Clean:      cleanLabel(statusText),
 			Dev:        devLabel(devExists),
 		}
+	}
+	if !ownerMatches(meta.Owner.Login, opts.user) {
+		return nil
 	}
 	if meta.IsArchived && !opts.showArchived {
 		return nil

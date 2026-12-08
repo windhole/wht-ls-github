@@ -15,9 +15,14 @@ type repoRow struct {
 	archived   bool
 }
 
+type ghOwner struct {
+	Login string `json:"login"`
+}
+
 type ghMeta struct {
-	IsPrivate  bool `json:"isPrivate"`
-	IsArchived bool `json:"isArchived"`
+	IsPrivate  bool    `json:"isPrivate"`
+	IsArchived bool    `json:"isArchived"`
+	Owner      ghOwner `json:"owner"`
 }
 
 const (
@@ -98,6 +103,13 @@ func devLabel(exists bool) string {
 		return "📦"
 	}
 	return "-"
+}
+
+func ownerMatches(login, user string) bool {
+	if user == "" {
+		return true
+	}
+	return strings.EqualFold(strings.TrimSpace(login), user)
 }
 
 func matchDirName(name string, proj, wh bool) bool {

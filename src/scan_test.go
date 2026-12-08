@@ -239,6 +239,68 @@ func TestInspectRepoBuildsRowAfterFetch(t *testing.T) {
 	}
 }
 
+func TestInspectRepoUserFilter(t *testing.T) {
+	t.Parallel()
+
+	h := &host{
+		capture: func(cwd, name string, args ...string) (string, error) {
+			base := filepath.Base(cwd)
+			if name == "gh" {
+				switch base {
+				case "mine":
+					return `{"isPrivate":true,"owner":{"login":"Windhole"}}`, nil
+				case "archived-mine":
+					return `{"isPrivate":true,"isArchived":true,"owner":{"login":"windhole"}}`, nil
+				case "theirs":
+					return `{"isPrivate":false,"owner":{"login":"other"}}`, nil
+				case "nolink":
+					return "", fmt.Errorf("not a github repo")
+				default:
+					return "", fmt.Errorf("unexpected repo %s", base)
+				}
+			}
+			if name == "git" && len(args) > 0 && args[0] == "rev-parse" {
+				if base == "nogit" {
+					return "", fmt.Errorf("not a git repo")
+				}
+				return "true", nil
+			}
+			if name == "git" && len(args) > 0 && args[0] == "status" {
+				return "", nil
+			}
+			if name == "git" && len(args) > 0 && args[0] == "rev-list" {
+				return "0\t0", nil
+			}
+			return "", nil
+		},
+		stat: func(path string) (os.FileInfo, error) {
+			return nil, os.ErrNotExist
+		},
+	}
+
+	user := inspectOpts{user: "windhole"}
+	row := inspectRepo(h, "/repos/mine", "mine", user)
+	if row == nil || row.Repo != "mine" || row.Visibility != "🔒 Priv" {
+		t.Fatalf("owned repo: %+v", row)
+	}
+	if inspectRepo(h, "/repos/theirs", "theirs", user) != nil {
+		t.Fatal("other owner should be hidden")
+	}
+	if inspectRepo(h, "/repos/nolink", "nolink", user) != nil {
+		t.Fatal("unlinked repo should be hidden when --user is set")
+	}
+	if inspectRepo(h, "/repos/nogit", "nogit", user) != nil {
+		t.Fatal("non-git directory should be hidden when --user is set")
+	}
+	if inspectRepo(h, "/repos/archived-mine", "archived-mine", user) != nil {
+		t.Fatal("archived owned repo stays hidden without --all")
+	}
+	shown := inspectRepo(h, "/repos/archived-mine", "archived-mine", inspectOpts{showArchived: true, user: "windhole"})
+	if shown == nil || shown.Visibility != "🗄️ Priv" {
+		t.Fatalf("archived owned repo with --all: %+v", shown)
+	}
+}
+
 func TestInspectAllPreservesOrderAndDropsSkipped(t *testing.T) {
 	t.Parallel()
 

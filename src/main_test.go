@@ -12,7 +12,7 @@ func TestParseArgs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if args.help || args.version || args.dir != "" {
+	if args.help || args.version || args.dir != "" || args.user != "" {
 		t.Fatalf("empty: %+v", args)
 	}
 
@@ -34,11 +34,14 @@ func TestParseArgs(t *testing.T) {
 		t.Fatalf("help wins: %+v %v", args, err)
 	}
 
-	args, err = parseArgs([]string{"--all", "--proj", "--wh"})
-	if err != nil || !args.all || !args.proj || !args.wh {
+	args, err = parseArgs([]string{"--all", "--proj", "--wh", "--user", "  Windhole  "})
+	if err != nil || !args.all || !args.proj || !args.wh || args.user != "Windhole" {
 		t.Fatalf("filters: %+v %v", args, err)
 	}
 
+	if _, err := parseArgs([]string{"--user"}); err == nil {
+		t.Fatal("--user without a name should fail")
+	}
 	if _, err := parseArgs([]string{"--unknown"}); err == nil {
 		t.Fatal("unknown flag should fail")
 	}

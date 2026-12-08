@@ -11,6 +11,7 @@
 | `--all` | archive されたリポジトリも表示する |
 | `--proj` | 名前が `proj-` で始まるディレクトリだけ表示する |
 | `--wh` | 名前が `wh` または `windhole-` で始まるディレクトリだけ表示する |
+| `--user NAME` | GitHub のオーナーが `NAME` のリポジトリだけ表示する |
 | `--version` | バージョンだけ表示する |
 | `--help` / `-h` | 使い方を表示する |
 
@@ -54,11 +55,14 @@ lsg --proj
 # 名前が wh または windhole- で始まるものだけ
 lsg --wh
 
+# GitHub のオーナーが windhole のものだけ
+lsg --user windhole
+
 # バージョンだけ
 lsg --version
 ```
 
-GitHub と連携しているリポジトリでは `git fetch` します。`git init` していないディレクトリは `🚫 no git`、git はあるが `gh repo view` が失敗するものは `☁️ no GitHub` と出します。`--proj` と `--wh` を両方付けると、どちらかに合うものを出します。
+GitHub と連携しているリポジトリでは `git fetch` します。`git init` していないディレクトリは `🚫 no git`、git はあるが `gh repo view` が失敗するものは `☁️ no GitHub` と出します。`--proj` と `--wh` を両方付けると、どちらかに合うものを出します。`--user` は大文字小文字を区別せず、名前の条件に加えてオーナーで絞ります。付けると git 未初期化と GitHub 未連携は出ません。Organization の login も同じように指定できます。
 
 ## 表示すること
 
